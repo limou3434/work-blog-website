@@ -94,6 +94,15 @@
 
 - **WP 是啥？**：`wp = WordPress` 的简写，就是我们现在一直在聊的这个 `CMS` 程序
 
+### 1.3.购买产品
+
+如果没有购买机器，就可以使用本地笔记本电脑先进行部署，这里前期先进行本地电脑实践，而我们需要购买的产品就是海外服务机器和海外域名证书（这里只是因为我需要一个海外站点所以才全部海外，如果您需要也可以购买国内的）。
+
+- 海外服务机器：这里看阿里云，有 `通用型、国际型、容量型、智能专用型、计算优化型、多公网地址型`，这里在 `通用型、国际型、容量型` 上进行挑选就可以（预算 `600` 以内，容量的话，后续再考虑...通用和国际...至少服务器要 `2H4G` 或 `4H8G`，先考虑 `2H4G` 吧，目前价格为 `通用 - ￥70/月` 和 `国际 - ￥78/月`，都先买一个月（主要是我目前没有 `visa` 卡，无法购买海外产品，国内服务商我基本熟悉，无非就是 `阿里云、腾讯云、七牛云` 而已，但是海外的话...等这次部署结果看看吧，待补充...）
+- 海外域名证书：这个比较简单，就是名字比较难起，我这里使用了我自己注册的商标来注册域名的
+
+总之先准备好上面的产品会更好，后续才能更加方便。
+
 ## 2.快速体验
 
 ### 2.1.安装数库
@@ -259,9 +268,95 @@ $ sudo systemctl restart nginx
 
 实际上，`WP` 是支持使用 `Docker` 来进行部署的，这里就需要推荐 `DDEV` 部署方式，但是！实际上如果您的 `Docker Compose` 基础知识过关的话，我的建议是直接使用 `Docker Compose` 会比较好，更加清爽。由于我本人是自己有一个私有的 `Compose` 部署文件的，下面是我剪切一部分配置文件出来：
 
-```yaml
-# 待补充...
-```
+1. 编写 `compose.yaml` 文件，放到和自己 `WP` 项目同级的项目路径下
+
+   ```yaml
+   # 网络
+   networks:
+     work-network:
+       name: work-network
+       
+   # 服务
+   services:
+     work-curl:
+       image: curlimages/curl
+       container_name: work-curl
+       restart: always
+       networks:
+         - work-network
+       command: tail -f /dev/null
+   
+     work-mysql:
+       image: mysql:8.0.41
+       container_name: work-mysql
+       restart: always
+       networks:
+         - work-network
+       ports:
+         - "3306:3306"
+       volumes:
+         - "./.data/work-mysql/memory/:/var/lib/mysql/" # 持久目录
+         - "./sqldata/:/docker-entrypoint-initdb.d/" # 初始数据
+       environment:
+         MYSQL_ROOT_PASSWORD: ${WORK_MYSQL_ROOT_PASSWORD}
+         TZ: Asia/Shanghai
+         
+     work-redis:
+       image: redis:7.4.2
+       container_name: work-redis
+       restart: always
+       networks:
+         - work-network
+       ports:
+         - "6379:6379"
+       volumes:
+         - "./.data/work-redis/memory/:/var/lib/redis/" # 持久目录
+       environment:
+         WORK_REDIS_PASSWD: ${WORK_REDIS_PASSWORD}
+       command:
+         - /bin/sh
+         - -c
+         - redis-server --requirepass $WORK_REDIS_PASSWD
+   
+     work-caddy:
+       image: caddy:2.10.0
+       container_name: work-caddy
+       restart: always
+       networks:
+         - work-network
+       ports:
+         - "80:80"
+         - "443:443"
+         - "2019:2019"
+       working_dir: /etc/caddy/
+       volumes:
+         - "./caddyfile:/etc/caddy/Caddyfile" # 网关配置文件
+         - "./.data/work-caddy/pki:/root/.local/share/caddy/pki" # 挂载自动证书
+         - "./.data/work-caddy/log:/etc/caddy/log" # 挂载日志目录
+         - "./certificate/:/etc/caddy/ssl/:ro" # 存放 crt 和 key 文件等证书文件
+   
+   # 业务
+     work-lingan-wordpress:
+     	image: wordpress:latest
+       container_name: work-lingan-wordpress
+       restart: always
+       networks:
+         - work-network
+       ports:
+         - "443:443" # 这里最为核心
+       volumes:
+         - "$(pwd)/wordpress:/var/www/html" # 持久目录
+       environment:
+         WORK_LINGAN_WORDPRESS_ROOT_PASSWD: ${WORK_LINGAN_WORDPRESS_ROOT_PASSWORDD}
+         WORDPRESS_DB_HOST: work-mysql:3306
+         WORDPRESS_DB_USER: ${WORK_LINGAN_WORDPRESS_DB_USER_NAME}
+         WORDPRESS_DB_PASSWORD: ${WORK_LINGAN_WORDPRESS_DB_PASSWORD}
+         WORDPRESS_DB_NAME: ${WORK_LINGAN_WORDPRESS_DB_DATABASE_BNAME}
+   ```
+
+2. 平时无需自己制作镜像，只需要不断更新内容和替换项目代码即可，实际上上面已经把挂载的路径给出了，待补充...
+
+3. 使用 `Caddy` 进行网络分发，因此需要写域名匹配和证书认证，待补充...
 
 > [!IMPORTANT]
 >
@@ -1254,7 +1349,11 @@ https://developer.wordpress.org/advanced-administration/debug/，待补充...
 
 `JavaScript` 调试对于确保网站前端交互和用户体验正常运行至关重要。使用浏览器开发者工具检查源代码并诊断 `JavaScript` 问题是个很重要的技巧，同时您可以 [参考这一份文档](https://developer.wordpress.org/advanced-administration/debug/debug-javascript/)。
 
-### 3.9.开发资料
+### 3.9.插件市场
+
+这里有很多插件是值得推荐的，待补充…
+
+## 4.源码修改
 
 如果您需要主题、插件、区块编辑器（古腾堡 `Gutenberg`）相关的开发文档资料可以看这里：
 
@@ -1262,11 +1361,4 @@ https://developer.wordpress.org/advanced-administration/debug/，待补充...
 - [插件开发者手册](https://developer.wordpress.org/plugins/)
 - [区块编辑器手册](https://developer.wordpress.org/block-editor/)
 
-### 3.10.插件市场
-
-这里有很多插件是值得推荐的，待补充…
-
-## 4.源码修改
-
-待补充...
-
+我们需要修改代码，但是可以交给 `dsh` 来完成这个事情。
