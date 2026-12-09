@@ -15,12 +15,26 @@ export default defineThemeConfig({
 
     // 社交链接
     social: [
-        { icon: 'github', link: 'https://github.com/limou3434'},
+        // { icon: 'gmail', link: 'mailto:llimou3434@gmail.com' },
+        // { icon: 'twitter', link: 'https://x.com/llimou3434' },
+        // { icon: 'youtube', link:  'https://www.youtube.com/@3434limou' },
+        // { icon: 'facebook', link: 'https://www.facebook.com/profile.php?id=61596113817727' },
+        // { icon: 'instagram', link: 'https://www.instagram.com/llimou3434/' },
+        // { icon: 'tik-tok', link: 'https://www.tiktok.com/@limou3434' },
+        // { icon: 'pinterest', link: 'https://pinterest.com/limou3434/' },
+        // { icon: 'tumblr', link: 'https://www.tumblr.com/blog/limou3434' },
+        // { icon:'whatsapp', link: 'https://wa.me/8613533920080' },
+        // { icon: 'telegram', link: 'https://t.me/limou3434' },
+        { icon: 'github', link: 'https://github.com/limou3434' },
         // { icon: 'docker', link: 'https://hub.docker.com/repositories/limou3434' },
-        // { icon: 'twitter', link: 'https://x.com/3434Limou97685' },
-        // { icon: 'youtube', link: 'https://www.youtube.com/@3434limou' },
         // { icon: 'zhihu', link: 'https://www.zhihu.com/people/limou3434' },
         // { icon: 'xiaohongshu', link: 'https://www.xiaohongshu.com/user/profile/62b85f3b000000001902b070' },
+        // { icon: 'bilibili', link: 'https://space.bilibili.com/3747587651800587'}
+        // { icon: 'qq', link: '3793914506' },
+        // { icon: 'weibo', link: '' },
+        // { icon: 'wechat', link: 'LJP13533920080' },
+        // { icon: 'dingding', link: '13533920080' },
+        // { icon: 'feishu', link: '13533920080' },
     ],
     navbarSocialInclude: ['qq', 'gmail', 'github', 'docker', 'twitter', 'youtube', 'zhihu', 'xiaohongshu',], // 允许显示在导航栏的 social 社交链接
 
