@@ -37,35 +37,60 @@
 
 ![image-20261108164042593](./assets/image-20261108164042593.png)
 
-- 三个核心文件夹（最重要）
-  - **wp-includes**：`WordPress` 内核底层库，全局函数、类、核心逻辑、数据库操作、工具函数全都在这里，绝对不要改这里的代码，版本升级直接覆盖，改完下次更新直接丢失，还容易出 `BUG`
-  - **wp-admin**：后台管理面板，就是你登录 `/wp-admin` 看到的所有页面、菜单、设置界面的代码。你装插件、改商品、编辑文章、更新系统，访问的都是这里面的 `php`。正常 不要手动修改里面任何文件，升级 `WordPress` 的时候整个文件夹会被覆盖
-  - **wp-content**：你以后改动最多的地方，这个是 `WP` 留给用户的目录，内核升级不会覆盖它，非常关键
-    - `themes/`：主题放这里
-    - `plugins/`：插件放这里（`WooCommerce` 就装在这）
-    - `uploads/`：你上传的图片、产品图、附件自动存在这里以后你做二次开发、装主题插件，几乎只碰这个目录
+压缩包下来下来的目录其实就是排除了运行环境（`Nginx/Apache/Caddy`）后剩下可以被开发者操作的文件，这里最好先解读一下每个目录和文件都是做什么的。
 
-- 根目录重点文件（挑关键）
-
-  - **index.php**：网站入口文件！所有前端网页请求，最终都会走到这个文件，加载整个 WP 框架。
-
-  - **wp-config-sample.php**：模板配置文件。你需要复制一份，重命名成 `wp-config.php`，然后在里面填写数据库账号、密码、数据库名，这是连接 MariaDB 的关键。
-
-  - **wp-load.php**：加载 WP 核心环境的引导文件，大部分脚本都会先引入它
-
-  - **wp-login.php**：登录页面，就是后台登录界面
-
-  - **wp-cron.php**：WP 的定时任务（比如定时发邮件、定时清理、定时发布文章、Woo 订单状态任务）
-
-  - **xmlrpc.php**：旧的远程接口，现在很多站为了防攻击直接关掉
-
-  - **license.txt**：GPL 开源协议说明
-
-  - **readme.html**：官方介绍文档
-
-- 其他剩下的 `wp-xxx.php` 大多是独立功能页面：激活、评论、注册、设置页面等
+```bash
+$ wordpress-core (main)> tree -L 1
+.
+│ # 核心文件
+├── wp-includes/              # WordPress 核心函数库/类库：数据库、模板、REST API、区块、cron、邮件等，绝对不要改这里的代码，版本升级直接覆盖，改完下次更新直接丢失，还容易出 Bug
+├── wp-admin/                 # 后台管理目录，仪表盘管理 文章/页面/用户/插件/主题/设置 等后台逻辑，不要手动修改里面任何文件，升级 WordPress 的时候整个文件夹会被覆盖
+├── wp-content/               # 用户内容与扩展目录，主题、插件、上传、语言、缓存等，以后改动最多的地方，这个是 WP 留给用户的目录，内核升级不会覆盖它，非常关键
+│    ├── themes/ # 主题放这里
+│    ├── plugins/ # 插件放这里
+│    └── uploads/ # 你上传的图片、产品图、附件自动存在这里以后你做二次开发、装主题插件，几乎只碰这个目录
+│ # 重要文件
+├── index.php                 # 网站入口文件！所有前端网页请求，最终都会走到这个文件，加载整个 WP 框架
+├── wp-blog-header.php        # 加载 WordPress 环境并分发到模板，前台请求的核心入口
+├── wp-load.php               # 加载 WordPress 环境的引导文件，大部分脚本都会先引入它（wp-config.php + wp-settings.php）
+├── wp-config-sample.php      # 配置样例文件，安装时参考，模板配置文件，初次部署需要复制一份，重命名成 wp-config.php，然后在里面填写数据库账号、密码、数据库名等
+├── wp-config-docker.php      # Docker 环境用的配置参考文件
+├── wp-config.php             # 核心配置文件：数据库、密钥、调试等；敏感文件，勿泄露
+├── wp-settings.php           # 加载核心文件、插件、主题并完成初始化
+│ # 其他文件
+├── wp-login.php              # 登录页面，就是后台登录界面，登录/注册/找回密码入口
+├── wp-cron.php               # WordPress 定时任务入口（伪 cron），比如定时发邮件、定时清理、定时发布文章、Woo 订单状态任务
+├── wp-links-opml.php         # 输出 OPML 格式的链接列表
+├── wp-trackback.php          # Trackback 处理入口
+├── wp-comments-post.php      # 评论提交处理入口
+├── wp-activate.php           # 多站点（Multisite）账号激活入口
+├── wp-signup.php             # 多站点（Multisite）注册入口
+├── xmlrpc.php                # XML-RPC 接口，老式远程发布/管理接口，现在很多站为了防攻击直接关掉
+├── wp-mail.php               # 通过邮件发布文章的入口（较老功能）
+├── license.txt               # WordPress 许可证文件（GPL）
+└── readme.html               # 说明/版本信息页，生产环境建议删除或限制访问
+```
 
 网站用户的访问链路为：浏览器访问你的域名 → `Nginx` 转发到 `index.php` → `index.php` 引入 `wp-load.php` → 加载 `wp-includes` 内核 → 读取 `wp-config.php` 里面的数据库信息 → 连接 `MySQL/MariaDB` → 读取数据，再调用 `wp-content` 里的主题渲染页面。
+
+当一个用户访问你的网站时，`Web` 服务器（如 `Nginx、Apache、Caddy`）会通过重写规则，将这个请求统一交给根目录下的 `index.php` 来处理。然后按照 `index.php -> wp-blog-header.php -> wp-load.php -> wp-config.php -> wp-settings.php` 的顺序来运行。
+
+1. `index.php` (总的入口)：它本身几乎不做事，只定义 `WP_USE_THEMES` 常量，然后加载 `wp-blog-header.php`
+2. `wp-blog-header.php` (调度器物)：它负责 “启动环境” 和 “渲染页面” 两件事
+   - 首先，加载 `wp-load.php` 来启动 `WordPress` 环境
+   - 环境就绪后，调用 `wp()` 函数执行主查询
+   - 最后，加载 `template-loader.php` 来决定最终显示哪个主题模板
+3. `wp-load.php` (环境加载)：它的核心任务是找到并加载 `wp-config.php` 文件。如果没找到，它会尝试重定向到安装页面
+4. `wp-config.php` (配置中心)：定义了数据库连接信息、密钥等核心常量。在这些配置生效后，它会加载 `wp-settings.php` 来真正完成初始化
+5. `wp-settings.php` (启动引擎)：这是 `WordPress` 的“主引导文件”，负责完成所有繁重的初始化工作，顺序大致是：
+   - 加载核心文件和数据库层
+   - 加载 `Must-Use` 插件（`mu-plugins`）
+   - 加载网络激活插件（如果是多站点）
+   - 加载所有常规激活的插件
+   - 加载当前主题的 `functions.php` 文件
+   - 触发 `init` 等关键钩子
+
+### 1.3.一些疑问
 
 因此通过上面的读取我们很快就需要意识到几个问题：
 - **部署之前需要创建一个数据库，那么是选择 `MySQL` 还是 `MariaDB` 呢？**
@@ -94,7 +119,7 @@
 
 - **WP 是啥？**：`wp = WordPress` 的简写，就是我们现在一直在聊的这个 `CMS` 程序
 
-### 1.3.购买产品
+### 1.4.购买产品
 
 如果没有购买机器，就可以使用本地笔记本电脑先进行部署，这里前期先进行本地电脑实践，而我们需要购买的产品就是海外服务机器和海外域名证书（这里只是因为我需要一个海外站点所以才全部海外，如果您需要也可以购买国内的）。
 
@@ -138,7 +163,7 @@ Bye
 
 1. 如果你还没有下载并解压 `WordPress` 的压缩包，请立即进行下载和解压操作
 
-2. 在您的 Web 服务器上创建一个数据库，同时创建一个拥有全部权限的 MySQL（或 MariaDB）用户，该用户可以访问和修改该数据库
+2. 在您的 `Web` 服务器上创建一个数据库，同时创建一个拥有全部权限的 `MySQL`（或 `MariaDB`）用户，该用户可以访问和修改该数据库
 
 3. （可选）找到并重新命名 `wp-config-sample.php` 为 `wp-config.php` ，然后编辑该文件（请参阅如何编辑 `wp-config.php` 文件），并添加你的数据库信息（如果您不喜欢重新命名文件，那么第三步是可以跳过这一步的。因为安装程序会自动创建 `wp-config.php` 文件，无需您手动操作）
 
@@ -160,7 +185,7 @@ Bye
 
 诶不过这个只是官方的演示例子，我们需要一个 `Nginx` 才可以，并且编写对应的配置文件。
 
-### 2.3.搭建服务
+### 2.3.运行环境
 
 ```nginx
 # Nginx 负责监听 80/443 端口，接收浏览器请求
@@ -280,7 +305,7 @@ $ sudo systemctl restart nginx
 
 ![image-20261117181649805](./assets/image-20261117181649805.png)
 
-##### 3.1.1.2.服务主题
+##### 3.1.1.2.运行服务
 
 服务器配置涉及运行 `WordPress` 的托管环境。这包括 `Web` 服务器、文件和目录权限、数据库工具、邮件传输、域名路由以及托管控制面板等部分。一些服务器上的更改如果执行不当，可能会导致网站无法使用。在进行任何修改之前，请先查看相关页面。在修改文件或数据库时，请务必创建当前版本的备份。
 
@@ -910,7 +935,18 @@ require_once ABSPATH . 'wp-settings.php';
 
 #### 3.1.3.可视配置
 
-这里需要讲解一下这个管理员后台界面，待补充...
+![image-20261219163917997](./assets/image-20261219163917997.png)
+
+- **仪表**：仪表盘是 `WordPress` 后台首页和站点概览面板，用来快速查看站点统计、最近活动、草稿、待审评论、核心/插件/主题更新、站点健康状态以及 `WordPress` 新闻等，它本身不直接管理内容，而是让你一进后台就能掌握站点整体运行情况
+- **文章**：文章用于管理博客文章和按时间流发布的动态内容，包含所有文章、写文章、分类目录和标签，每篇文章有标题、正文、摘要、特色图片、分类、标签、作者、发布时间和发布状态，数据存在 `wp_posts` 表中且 `post_type='post'`，正文 `post_content` 保存的是区块标记，适合博客、新闻、更新这类按时间倒序展示的内容
+- **媒体**：媒体用于管理上传的图片、PDF、视频、音频等文件，包含媒体库和添加新媒体，文件实际存放在 `wp-content/uploads/年/月/` 目录中，数据库里也会有对应的附件记录且 `post_type='attachment'`，它本质上是文件库加元数据管理，不是页面内容本身
+- **页面**：页面用于管理不按时间流展示的静态页面，包含所有页面和写页面，典型用途有关于我们、联系方式、隐私政策、静态首页等，页面支持父子层级，比如“产品 → 产品A”，数据存在 `wp_posts` 表中且 `post_type='page'`，页面模板由主题决定，区块主题下可使用 `page.html` 或自定义模板
+- **评论**：评论用于管理读者评论，包含待审、已批准、垃圾和回收站等状态，评论数据存在 `wp_comments` 表中，可以在“设置 → 讨论”里全局关闭评论或调整审核规则，反垃圾评论通常依靠 Akismet 等插件完成
+- **外观**：外观用于管理站点展示层，传统主题下常见子项有主题、自定义、菜单、小工具和主题文件编辑器，而在区块主题下核心入口变成站点编辑器、模板、模板部件、样式和主题切换，日常修改页面骨架、页眉页脚、全局颜色字体间距主要在这里完成，一般不建议直接用主题文件编辑器改核心文件
+- **插件**：插件用于给站点扩展功能，包含已安装插件、安装插件、启用/禁用、更新和删除等操作，插件代码位于 `wp-content/plugins/`，插件还可能添加自己的后台菜单，比如 SEO、缓存、表单等，整体原则是主题偏展示、插件偏功能
+- **用户**：用户用于管理账号和权限，包含所有用户、添加用户和个人资料，角色有管理员、编辑、作者、投稿者、订阅者，多站点下还有超级管理员，用户数据存在 `wp_users` 和 `wp_usermeta` 表中，安全上应保持管理员数量尽量少、使用强密码和 `2FA`，并限制登录尝试
+- **工具**：工具用于提供系统级辅助功能，包含导入、导出、站点健康、个人数据导出/擦除等，偏迁移、维护和合规用途，不是日常编辑入口，但站点搬迁、数据导出和健康检查时会用到
+- **设置**：设置用于管理站点全局配置，包含常规、写作、阅读、讨论、媒体、固定链接和隐私等页面，比如站点标题、`URL`、时区、语言、首页显示方式、评论规则、图片尺寸和 `URL` 结构都在这里配置，这些配置大多保存在 `wp_options` 表中
 
 ### 3.2.两个原理
 
@@ -993,41 +1029,60 @@ assets  functions.php  parts  patterns  readme.txt  screenshot.png  style.css  s
 >
 > 这部分的内容参考 [这篇文档](https://developer.wordpress.org/advanced-administration/plugins/mu-plugins/)，这里不再展开。
 
-### 3.2.架构升级
+### 3.3.版本升级
 
 - 通过 `FTP` 方式更新 `WordPress` 网站
-- 升级 WordPress
-- 迁移 WordPress
+- 升级 `WordPress`
+- 迁移 `WordPress`
 
-等后面需要升级了再来研究，https://developer.wordpress.org/advanced-administration/upgrade/upgrading/，待补充...
+其实在浏览器中打开 [wp-admin/update-core.php](wp-admin/update-core.php)，并按照说明操作就可以更新了，遇到其他情况可以查看 https://developer.wordpress.org/advanced-administration/upgrade/upgrading/。
 
-### 3.3.多站模式
+### 3.4.区块风格
 
-`WordPress` 多站点功能允许您在同一安装环境中创建多个 `WordPress` 实例。要使用多站点功能，您需要启用重写功能。不过我现在用不到这种东西，这种东西是服务商才需要看的东西，留个 [文档](https://developer.wordpress.org/advanced-administration/multisite/) 在这里吧。
+#### 3.4.1.两个区块
 
-### 3.6.安全问题
+现在的主题很多都默认携带区块主题，区块主题按照我的理解就是可以快速制作网站骨架，不再需要修改 `php` 源代码。
+
+- **区块模板（Block Templates）**：下载主题会带来模板，这些模板都在 `templates/` 目录下，它们是整页的骨架，例如“页面模板”、“文章模板”、“归档模板”、“404 模板”，整页布局的骨架
+- **区块样板（Block Patterns）** 位于 `patterns/` 目录，是预先拼好的区块组合。样板可以插入到页面或模板里，插入后会变成一份可编辑的副本，页面内可复用的现成区块组合
+
+如果对自己的主题比较满意，一般是不用修改上面两个区块的。
+
+#### 3.4.2.站点标识
+
+
+
+#### 3.4.3.整体样式
+
+
+
+#### 3.4.4.页面编辑
+
+
+
+#### 3.4.5.导航栏目
+
+
+
+### 3.5.网站优化
+
+#### 3.5.1.安全优化
 
 关于 `WP` 的安全问题是值得重视的，但是这点必须要在实际部署中深刻实践，这里需要列出为了安全，我们需要做的一些 [动作清单](https://developer.wordpress.org/advanced-administration/security/)，待补充...
 
-### 3.7.性能优化
+#### 3.5.2.指导优化
 
-#### 3.7.1.指导优化
+优化指导：https://developer.wordpress.org/advanced-administration/performance/cache/，待补充...
 
-https://developer.wordpress.org/advanced-administration/performance/cache/，待补充...
-
-#### 3.7.2.缓存优化
+#### 3.5.3.缓存优化
 
 https://developer.wordpress.org/advanced-administration/performance/cache/，待补充...
 
-#### 3.7.3.语言优化
+#### 3.5.4.语言优化
 
 https://developer.wordpress.org/advanced-administration/performance/php/，待补充...
 
-### 3.8.调试测试
-
-https://developer.wordpress.org/advanced-administration/debug/，待补充...
-
-#### 3.8.1.项目测试
+#### 3.5.5.测试优化
 
 在调试 `WordPress` 网站时，可以使用 [多种方法和技巧（详细看这里，还是比较简单的））](https://developer.wordpress.org/advanced-administration/debug/debug-wordpress/) 可以帮助识别和解决各种类型的错误，例如 `PHP` 错误和数据库错误。这些方法包括：
 
@@ -1039,13 +1094,24 @@ https://developer.wordpress.org/advanced-administration/debug/，待补充...
   - `WP-CLI` 可以为插件项目生成插件测试文件
   - `Xdebug` 可以与兼容的编辑器或 `IDE` 一起使用，以逐步执行 `PHP` 代码、检查变量，并在请求运行时跟踪调用堆栈
 
-#### 3.8.2.脚本测试
+#### 3.5.6.调试优化
+
+https://developer.wordpress.org/advanced-administration/debug/，待补充...
+
+#### 3.5.7.脚本优化
 
 `JavaScript` 调试对于确保网站前端交互和用户体验正常运行至关重要。使用浏览器开发者工具检查源代码并诊断 `JavaScript` 问题是个很重要的技巧，同时您可以 [参考这一份文档](https://developer.wordpress.org/advanced-administration/debug/debug-javascript/)。
 
-### 3.9.插件市场
+### 3.5.插件推荐
 
-这里有很多插件是值得推荐的，待补充…
+这里有很多插件是值得推荐的，待补充...
+
+- MD 文件导入导出插件：`Fangtao MD IO`
+- 流量分析插件：待补充...
+
+### 3.6.多站模式
+
+`WordPress` 多站点功能允许您在同一安装环境中创建多个 `WordPress` 实例。要使用多站点功能，您需要启用重写功能。不过我现在用不到这种东西，这种东西是服务商才需要看的东西，留个 [文档](https://developer.wordpress.org/advanced-administration/multisite/) 在这里吧（）而且其实多个实例也可以考虑使用 `Docker` 进行创建，就是可能消耗资源较大）。
 
 ## 4.源码修改
 
